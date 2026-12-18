@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { mainReviewTag } from './prompt-scope.mjs';
+
+export function readReviewPrompt() {
+  const userFile = process.env.CODEX_BRIDGE_REVIEW_PROMPT || join(homedir(), '.gemini/config/codex-bridge-review.md');
+  let prompt;
+  try { prompt = readFileSync(userFile, 'utf8'); }
+  catch (error) {
+    if (error.code !== 'ENOENT' || process.env.CODEX_BRIDGE_REVIEW_PROMPT) throw error;
+    prompt = readFileSync(new URL('./discussion-review.md', import.meta.url), 'utf8');
+  }
+  const text = prompt.trim();
+  if (!text || text.length > 16000) throw Error('主对话审核提示词须为 1 至 16000 个字符。');
+  return `<${mainReviewTag}>\n${text}\n</${mainReviewTag}>`;
+}
