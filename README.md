@@ -59,6 +59,28 @@ node scripts/install-codex-desktop.mjs --panel --macos-app "$app" \
 
 安装后会生成 `~/Applications/Codex Bridge.app` 启动入口与用户级 LaunchAgent，并自动备份 `~/.codex/config.toml`。
 
+### 3. 外部浏览器能力（Playwright MCP）
+
+由于通过 `codex-bridge` 派单启动的后台 `app-server` 进程不具备 Codex Desktop 私有 Browser Access Host 上下文，派单执行器已默认禁用私有内置浏览器插件（`unified-computer-use` / `browser` / `computer-use` / `chrome`），并在 `difficulty: 'browser'` 时引导使用独立的 **Playwright MCP** 操作外部浏览器。
+
+首次使用前请注册并预热 Playwright MCP（建议增加 `startup_timeout_sec = 30`）：
+
+```sh
+codex mcp add playwright -- npx -y @playwright/mcp@latest
+npx -y @playwright/mcp@latest --help >/dev/null
+```
+
+也可直接在 `~/.codex/config.toml` 中配置：
+
+```toml
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@latest"]
+startup_timeout_sec = 30
+```
+
+> 权限说明：在默认 `workspace-write` 沙盒下，Codex 会对 Playwright MCP 工具发起审批询问（`on-request` 阻塞，`auto/never` 直接拒绝）；派单执行浏览器测试时请使用 `permission: 'full'`（经用户授权后）。
+
 ---
 
 ## 常用工具与诊断

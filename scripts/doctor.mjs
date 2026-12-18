@@ -155,6 +155,20 @@ const agentapi = process.env.CODEX_BRIDGE_AGENTAPI;
 const agentapiRequired = agentapi || process.env.ANTIGRAVITY_EXECUTABLE_DATA_DIR;
 checkCommand('agentapi', agentapi || 'agentapi', ['--help'], agentapiRequired ? undefined :
   '当前环境未找到，Antigravity 会将 agentapi 加入后台组件的 PATH');
+function checkPlaywrightMcp() {
+  const codexHome = resolve(process.env.CODEX_HOME || join(homedir(), '.codex'));
+  const configPath = join(codexHome, 'config.toml');
+  if (!existsSync(configPath)) {
+    return report('WARN', 'Playwright MCP', `${configPath} 不存在；若需外部浏览器能力请运行 codex mcp add playwright -- npx -y @playwright/mcp@latest`);
+  }
+  const text = readFileSync(configPath, 'utf8');
+  if (/^\s*\[mcp_servers\.playwright\]/m.test(text)) {
+    report('OK', 'Playwright MCP', `已配置于 ${configPath}`);
+  } else {
+    report('WARN', 'Playwright MCP', `未在 ${configPath} 中配置 [mcp_servers.playwright]；若需 difficulty='browser' 外部浏览器能力，请运行 codex mcp add playwright -- npx -y @playwright/mcp@latest`);
+  }
+}
+checkPlaywrightMcp();
 function checkDist() {
   const { missing, changed } = distStatus(root);
   if (missing.length) report('FAIL', 'dist', '缺少 ' + missing.join('、') + ' · 请运行 npm run build');

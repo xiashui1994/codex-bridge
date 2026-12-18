@@ -33,9 +33,13 @@ export { executionLocation } from './execution-location.mjs';
 export const sshCwdPrefix = 'CODEX_BRIDGE_CWD ';
 const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 // Keep the same Codex profile and native sessions while excluding the Relay
-// host plugin's MCP tools and SessionStart hook from delegated workers.
+// host plugin's MCP tools/hooks and Desktop-private browser plugins from delegated workers.
 export const executionAppServerArgs = ['app-server', '--listen', 'stdio://',
-  '-c', 'plugins.codex-bridge-desktop@codex-bridge-local.enabled=false'];
+  '-c', 'plugins.codex-bridge-desktop@codex-bridge-local.enabled=false',
+  '-c', 'plugins.unified-computer-use@openai-bundled.enabled=false',
+  '-c', 'plugins.browser@openai-bundled.enabled=false',
+  '-c', 'plugins.computer-use@openai-bundled.enabled=false',
+  '-c', 'plugins.chrome@openai-bundled.enabled=false'];
 const launch = `
 if ! cd -P "$1" 2>/dev/null; then
   printf '工作目录无法进入：%s\\n' "$1" >&2

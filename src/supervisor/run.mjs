@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Codex, discussionInstructions, discussionSchema, instructions, outcome, resultSchema } from '../codex.mjs';
+import { Codex, browserInstructions, discussionInstructions, discussionSchema, instructions, outcome, resultSchema } from '../codex.mjs';
 import { discussionProfile, sol, supportsUltra } from '../models.mjs';
 import { clip, tail } from '../store.mjs';
 import { recordDiff, recordFileChanges } from '../diffs.mjs';
@@ -88,6 +88,9 @@ export const execution = {
       if (t.goalMode) {
         opts.developerInstructions += '\nFor native /goal, use its own lifecycle. When complete, summarize the result, checks and absolute deliverable paths in Chinese.';
         run.goalEvents = [];
+      }
+      if (!discussion && t.difficulty === 'browser') {
+        opts.developerInstructions += '\n' + browserInstructions;
       }
       // A crash can persist the thread before the initial turn is sent.
       const initialPrompt = !t.threadId || (t.recovering && (t.prompt === t.goal || t.runKey === t.initialRunKey));

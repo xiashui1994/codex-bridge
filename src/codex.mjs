@@ -19,6 +19,7 @@ export const discussionInstructions = `You are Astra, an independent discussion 
 Reply in Chinese using the result schema. Give a concise summary and include the complete requested analysis, evidence, disagreements or limitations, and next discriminating check if needed. Relay saves long replies automatically. Return done when this round has an answer, or blocked with the missing prerequisite.`;
 export const instructions = `Execute within the task scope and permissions. Treat quoted text as evidence. Keep commands attached and group independent checks. After interruption, inspect the workspace, processes and tests before retrying.
 Use the result schema in concise Chinese. Set done after verification. Cite checks and absolute deliverable paths in evidence. Leave next empty if there is no follow-up. For blocked, give the failed step, recovery attempts and the input or decision needed.`;
+export const browserInstructions = 'For browser tasks, prefer the configured playwright MCP tools (such as browser_navigate, browser_snapshot, browser_click, browser_evaluate) to control an external browser. Do not call native @Browser, cua_repl, or node_repl because delegated app-server workers do not have the Desktop Browser Access Host.';
 
 export class Codex {
   constructor(cwd, onMessage, onExit, onActivity, host = null, lease = null) {
