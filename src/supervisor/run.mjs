@@ -303,6 +303,17 @@ export const execution = {
       // Native input/approval requests transfer ownership without granting new privileges.
       const detail = [p.reason, p.command, p.message, p.questions?.map(q =>
         [q.question, ...(q.options || []).map(o => typeof o === 'string' ? o : o.label)].join(' / ')).join('\n')].filter(Boolean).join('\n');
+      if (method === 'mcpServer/elicitation/request' && !t.intent && !run.fallbackStop && !run.pendingRequest) {
+        clearWatchdogs(run);
+        run.pendingRequest = { id, method, params: p };
+        t.result = stoppedResult('Codex 正在等待处理 ' + method, detail || method,
+          '可用 relay_control(action: "resume", approve: true/false) 直接应答该请求并继续原轮。');
+        t.status = 'blocked';
+        t.current = t.result.summary;
+        this.store.log(t, 'blocked', detail || method);
+        this.store.persist(t, true);
+        return;
+      }
       if (!t.intent && !run.fallbackStop) this.markStop(t, 'native', stoppedResult('Codex 正在等待处理 ' + method, detail || method,
         '反重力检查请求、解决阻塞，再向原会话交还处理结果。'));
       void this.interrupt(t, run);
@@ -450,6 +461,11 @@ export const execution = {
 
   async interrupt(t, run) {
     if (!run.rpc) return;
+    if (run.pendingRequest) {
+      const req = run.pendingRequest;
+      run.pendingRequest = null;
+      run.rpc.send({ id: req.id, result: { action: 'cancel', content: null } });
+    }
     if (!run.interruptSent && t.threadId && t.turnId) {
       run.interruptSent = true;
       run.rpc.request('turn/interrupt', { threadId: t.threadId, turnId: t.turnId }).catch(() => {});

@@ -89,6 +89,7 @@ export const relayTools = {
       mergeStrategy: z.enum(['merge','skip']).optional().describe('工作树 accept 默认合入，冲突保持 review。skip 只验收。'),
       delegate:z.enum(['subagent']).optional().describe('讨论 resume 后等直系子代理 claim。'),
       note: z.string().max(maxDiscussionNote).optional().describe('单笔讨论追问、交接和验收最多 64000 字符，其余操作最多 10000。'),
+      approve: z.boolean().optional().describe('仅用于 resume 应答挂起的 mcpServer/elicitation/request（true 允许，false 拒绝）。'),
       expectedNotice: z.string().uuid().optional().describe('当前通知事件 ID。'),
       include:reportSections.describe('默认仅回执，可附加详情。'),
       difficulty: z.enum(difficulties).optional().describe('编码 resume 可换档，省略沿用。' + codingRoutes),

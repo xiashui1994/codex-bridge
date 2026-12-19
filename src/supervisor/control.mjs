@@ -147,6 +147,7 @@ export const control = {
       throw Error('会话权限参数仅用于 resume。');
     if (a.action !== 'resume' && timeoutKeys.some(key => a[key] !== undefined)) throw Error('超时参数仅用于 resume。');
     if (a.action !== 'resume' && a.notifyGroup !== undefined) throw Error('notifyGroup 仅用于派单或续跑。');
+    if (a.approve !== undefined && a.action !== 'resume') throw Error('approve 仅用于 resume 应答挂起请求。');
     if (a.waitForMerge !== undefined && (a.action !== 'accept' || !t.worktree || a.mergeStrategy === 'skip'))
       throw Error('waitForMerge 仅用于工作树合并验收。');
     if (a.mergeStrategy !== undefined && (a.action !== 'accept' || !t.worktree || !['merge', 'skip'].includes(a.mergeStrategy)))
@@ -242,6 +243,22 @@ export const control = {
       }
       this.schedule();
     } else if (a.action === 'resume') {
+      if (run?.pendingRequest && !run.finished && !run.interrupting) {
+        if (!['blocked', 'waiting_user'].includes(t.status))
+          throw Error('当前任务状态不支持应答挂起请求。');
+        const req = run.pendingRequest;
+        run.pendingRequest = null;
+        const accepted = a.approve !== false;
+        run.rpc.send({ id: req.id, result: { action: accepted ? 'accept' : 'cancel', content: accepted ? {} : null } });
+        t.status = 'running';
+        t.current = (accepted ? '已允许 ' : '已拒绝 ') + req.method + '，继续执行';
+        t.result = null; t.noticeId = null; t.delivery = null; t.deliveryError = '';
+        delete t.reviewedNoticeId;
+        this.watchTurn(t, run);
+        this.store.log(t, 'host', a.note?.trim() || (accepted ? `允许 ${req.method}` : `拒绝 ${req.method}`));
+        const liveTask = this.store.persist(t);
+        return this.controlResult(liveTask, a);
+      }
       const reopening = t.status === 'done';
       if (!(['host', 'blocked', 'waiting_user', 'review'].includes(t.status) || reopening && t.threadId) || !a.note?.trim())
         throw Error('继续任务需要原任务和具体的新线索或用户答复。');
